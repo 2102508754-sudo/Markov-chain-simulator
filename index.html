@@ -4,174 +4,508 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Markov Chain: Hackathon Simulator</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #1e1e2e;
-            --surface: #2a2a3f;
+            --bg: #0f0f1a;
+            --surface: rgba(26, 26, 46, 0.45);
+            --surface-solid: #16162a;
             --text: #cdd6f4;
-            --accent: #a6e3a1;
-            --danger: #f38ba8;
-            --warning: #f9e2af;
+            --text-secondary: #939ab7;
+            --accent: #a6e3a1; /* Green for Coding */
+            --danger: #f38ba8; /* Red for Debugging */
+            --warning: #f9e2af; /* Yellow for Resting */
+            --primary: #cba6f7; /* Lavender for brand buttons/accents */
+            --primary-hover: #b4befe;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-focus: rgba(203, 166, 247, 0.4);
         }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
-            font-family: system-ui, -apple-system, sans-serif;
-            background-color: var(--bg);
+            font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at 50% 50%, #1e1e38 0%, #0c0c16 100%);
             color: var(--text);
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 2rem;
-            margin: 0;
+            padding: 3rem 1.5rem;
         }
-        .container {
-            background-color: var(--surface);
-            padding: 2rem;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            max-width: 800px;
+
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #cba6f7 0%, #89b4fa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 0.75fr;
+            gap: 2rem;
             width: 100%;
+            max-width: 1200px;
         }
+
+        @media (max-width: 950px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.75rem;
+        }
+
+        .card-title span.subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* States visualization styling */
         .states-visual {
             display: flex;
             justify-content: space-around;
-            margin-bottom: 2rem;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.5rem 0;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 16px;
+            border: 1px dashed var(--border);
         }
+
         .state-node {
-            width: 120px;
-            height: 120px;
+            width: 130px;
+            height: 130px;
             border-radius: 50%;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-weight: bold;
-            font-size: 1.1rem;
-            border: 4px solid #585b70;
-            transition: all 0.3s ease;
-            opacity: 0.4;
+            font-weight: 700;
+            font-size: 1.25rem;
+            border: 4px solid #313244;
+            background: rgba(17, 17, 27, 0.5);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0.35;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
         }
+
+        .state-node:hover {
+            opacity: 0.7;
+            transform: scale(1.04);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .state-node.active:hover {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
         .state-node.active {
             opacity: 1;
             transform: scale(1.1);
-            box-shadow: 0 0 20px currentColor;
+            color: #ffffff;
+            box-shadow: 0 0 30px currentColor;
+            background: rgba(255, 255, 255, 0.03);
         }
-        #node-coding { color: var(--accent); border-color: var(--accent); }
-        #node-debugging { color: var(--danger); border-color: var(--danger); }
-        #node-resting { color: var(--warning); border-color: var(--warning); }
+
+        /* Active node color definitions (keeps colored borders/glows correct via ID specificity) */
+        #node-coding.active { color: var(--accent); border-color: var(--accent); }
+        #node-debugging.active { color: var(--danger); border-color: var(--danger); }
+        #node-resting.active { color: var(--warning); border-color: var(--warning); }
+
+        /* Controls styling */
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        button {
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.85rem 1.75rem;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, #89b4fa 100%);
+            color: #11111b;
+            box-shadow: 0 4px 15px rgba(203, 166, 247, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(203, 166, 247, 0.45);
+            background: linear-gradient(135deg, #b4befe 0%, #a6e3a1 100%);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Log / History Box */
+        .log-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .log-header {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .log {
+            background: #090911;
+            border: 1px solid var(--border);
+            padding: 1rem;
+            border-radius: 12px;
+            height: 180px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            color: #a6adc8;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            scroll-behavior: smooth;
+        }
+
+        .log::-webkit-scrollbar {
+            width: 6px;
+        }
+        .log::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .log::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .log-entry {
+            border-left: 2px solid rgba(255, 255, 255, 0.1);
+            padding-left: 8px;
+            transition: all 0.2s;
+        }
         
-        .matrix-container {
-            margin-bottom: 2rem;
+        .log-entry.transition {
+            border-left-color: var(--primary);
+            color: #cdd6f4;
         }
+
+        .log-entry.reset {
+            border-left-color: var(--warning);
+            color: var(--warning);
+            font-style: italic;
+        }
+
+        /* Tables styling */
         table {
             width: 100%;
             border-collapse: collapse;
+            font-size: 0.95rem;
         }
-        th, td {
-            padding: 0.75rem;
+
+        th {
+            color: var(--text-secondary);
+            font-weight: 600;
+            padding: 0.85rem;
             text-align: center;
-            border: 1px solid #45475a;
+            border-bottom: 2px solid var(--border);
+            background: rgba(255, 255, 255, 0.01);
         }
+
+        td {
+            padding: 0.85rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Inputs in transition matrix */
         input[type="number"] {
-            width: 60px;
-            background: #181825;
-            border: 1px solid #45475a;
-            color: white;
+            width: 70px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--border);
+            color: #ffffff;
             padding: 0.5rem;
-            border-radius: 4px;
+            border-radius: 8px;
+            text-align: center;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(203, 166, 247, 0.2);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .error {
+            background: rgba(243, 139, 168, 0.15);
+            border: 1px solid var(--danger);
+            color: #f7a3b7;
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-top: 0.5rem;
+            display: none;
             text-align: center;
         }
-        .controls {
+
+        .font-mono {
+            font-family: 'Fira Code', monospace;
+            font-weight: 500;
+        }
+        
+        /* Charts styling */
+        .charts-container {
             display: flex;
-            justify-content: center;
+            justify-content: space-around;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            margin-top: 0.5rem;
+        }
+
+        .chart-wrapper {
+            flex: 1 1 240px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             gap: 1rem;
-            margin-bottom: 2rem;
         }
-        button {
-            background-color: #89b4fa;
-            color: #11111b;
-            border: none;
-            padding: 0.75rem 1.5rem;
-            font-size: 1.1rem;
-            font-weight: bold;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: 0.2s;
+
+        .chart-wrapper h3 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-align: center;
         }
-        button:hover {
-            background-color: #b4befe;
+
+        canvas {
+            max-width: 100%;
+            height: auto;
         }
-        .log {
-            background: #181825;
-            padding: 1rem;
-            border-radius: 8px;
-            height: 150px;
-            overflow-y: auto;
-            font-family: monospace;
-        }
-        .error { color: var(--danger); font-size: 0.9rem; margin-top: 0.5rem; display: none; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h2>Hackathon Markov Chain Simulator</h2>
-    
-    <div class="states-visual">
-        <div class="state-node active" id="node-coding">Coding</div>
-        <div class="state-node" id="node-debugging">Debugging</div>
-        <div class="state-node" id="node-resting">Resting</div>
+<div class="header">
+    <h1>Markov Chain Simulator</h1>
+    <p>Visualize transition states and analytical equilibrium in real time</p>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Left Column: Controls & Dynamic Comparison Graphs -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+        <!-- Visualization & Controls Card -->
+        <div class="card">
+            <div class="card-title">
+                <span>State Visualization & Controls</span>
+                <span class="subtitle" id="step-counter-badge">Step: 0</span>
+            </div>
+            
+            <div class="states-visual">
+                <div class="state-node active" id="node-coding" onclick="setCurrentState(0)">
+                    <span class="state-label">Coding</span>
+                </div>
+                <div class="state-node" id="node-debugging" onclick="setCurrentState(1)">
+                    <span class="state-label">Debugging</span>
+                </div>
+                <div class="state-node" id="node-resting" onclick="setCurrentState(2)">
+                    <span class="state-label">Resting</span>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn-primary" onclick="stepForward()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                    Step Forward
+                </button>
+                <button class="btn-secondary" onclick="resetSimulation()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+                    Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- Convergence Visualization Card (Moved directly below the buttons) -->
+        <div class="card">
+            <div class="card-title">
+                <span>Equilibrium Convergence Visualization</span>
+                <span class="subtitle">Empirical frequencies approach theoretical stationary values as steps increase</span>
+            </div>
+            <div class="charts-container">
+                <div class="chart-wrapper">
+                    <h3>Theoretical Stationary Distribution (Static)</h3>
+                    <canvas id="theoretical-chart" width="400" height="230"></canvas>
+                </div>
+                <div class="chart-wrapper">
+                    <h3>Empirical Distribution (Dynamic - Steps: <span id="chart-step-count" class="font-mono">0</span>)</h3>
+                    <canvas id="empirical-chart" width="400" height="230"></canvas>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="controls">
-        <button onclick="stepForward()">Step Forward (Trigger Transition)</button>
-    </div>
+    <!-- Right Column: Transition Matrix & Logs -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+        <!-- Transition Matrix Card -->
+        <div class="card">
+            <div class="card-title">
+                <span>Transition Matrix</span>
+                <span class="subtitle">Sum of each row must equal 1.0</span>
+            </div>
+            
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>State ↓ \ Next →</th>
+                            <th>Coding</th>
+                            <th>Debugging</th>
+                            <th>Resting</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Coding</strong></td>
+                            <td><input type="number" id="p00" value="0.7" step="0.1" min="0" max="1" oninput="onMatrixChange()"></td>
+                            <td><input type="number" id="p01" value="0.2" step="0.1" min="0" max="1" oninput="onMatrixChange()"></td>
+                            <td><input type="number" id="p02" value="0.1" step="0.1" min="0" max="1" oninput="onMatrixChange()"></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Debugging</strong></td>
+                            <td><input type="number" id="p10" value="0.4" step="0.1" min="0" max="1" oninput="onMatrixChange()"></td>
+                            <td><input type="number" id="p11" value="0.5" step="0.1" min="0" max="1" oninput="onMatrixChange()"></td>
+                            <td><input type="number" id="p12" value="0.1" step="0.1" min="0" max="1" oninput="onMatrixChange()"></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Resting</strong></td>
+                            <td><input type="number" id="p20" value="0.3" step="0.1" min="0" max="1" oninput="onMatrixChange()"></td>
+                            <td><input type="number" id="p21" value="0.1" step="0.1" min="0" max="1" oninput="onMatrixChange()"></td>
+                            <td><input type="number" id="p22" value="0.6" step="0.1" min="0" max="1" oninput="onMatrixChange()"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="error-msg" class="error">Error: One or more rows do not sum to 1.0! Fix the probabilities to continue.</div>
+        </div>
 
-    <div class="matrix-container">
-        <h3>Transition Matrix (Probabilities)</h3>
-        <p style="font-size: 0.9rem; color: #a6adc8;">Rows must sum exactly to 1.0.</p>
-        <table>
-            <tr>
-                <th>Current State ↓ \ Next →</th>
-                <th>Coding</th>
-                <th>Debugging</th>
-                <th>Resting</th>
-            </tr>
-            <tr>
-                <td><strong>Coding</strong></td>
-                <td><input type="number" id="p00" value="0.7" step="0.1" min="0" max="1"></td>
-                <td><input type="number" id="p01" value="0.2" step="0.1" min="0" max="1"></td>
-                <td><input type="number" id="p02" value="0.1" step="0.1" min="0" max="1"></td>
-            </tr>
-            <tr>
-                <td><strong>Debugging</strong></td>
-                <td><input type="number" id="p10" value="0.4" step="0.1" min="0" max="1"></td>
-                <td><input type="number" id="p11" value="0.5" step="0.1" min="0" max="1"></td>
-                <td><input type="number" id="p12" value="0.1" step="0.1" min="0" max="1"></td>
-            </tr>
-            <tr>
-                <td><strong>Resting</strong></td>
-                <td><input type="number" id="p20" value="0.3" step="0.1" min="0" max="1"></td>
-                <td><input type="number" id="p21" value="0.1" step="0.1" min="0" max="1"></td>
-                <td><input type="number" id="p22" value="0.6" step="0.1" min="0" max="1"></td>
-            </tr>
-        </table>
-        <div id="error-msg" class="error">Error: One or more rows do not sum to 1.0! Fix the probabilities to continue.</div>
-    </div>
-
-    <div class="log" id="history-log">
-        <div>> Simulation Started. Initial State: Coding</div>
+        <!-- History Log Card (Moved below Transition Matrix in the right column) -->
+        <div class="card">
+            <div class="log-container">
+                <div class="log-header">
+                    <span>Simulation Logs</span>
+                    <span id="log-count">1 entry</span>
+                </div>
+                <div class="log" id="history-log">
+                    <div class="log-entry reset">> Simulation Started. Initial State: Coding</div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
 <script>
     const states = ["coding", "debugging", "resting"];
+    const stateColors = ["#a6e3a1", "#f38ba8", "#f9e2af"]; // matching the themes
     let currentState = 0; // Starts at Coding
     let stepCount = 0;
+    
+    // Track visits to each state: Coding begins with 1 visit, others 0.
+    let visitCounts = [1, 0, 0];
+    let logEntriesCount = 1;
 
     function getMatrix() {
         return [
-            [parseFloat(document.getElementById('p00').value), parseFloat(document.getElementById('p01').value), parseFloat(document.getElementById('p02').value)],
-            [parseFloat(document.getElementById('p10').value), parseFloat(document.getElementById('p11').value), parseFloat(document.getElementById('p12').value)],
-            [parseFloat(document.getElementById('p20').value), parseFloat(document.getElementById('p21').value), parseFloat(document.getElementById('p22').value)]
+            [parseFloat(document.getElementById('p00').value) || 0, parseFloat(document.getElementById('p01').value) || 0, parseFloat(document.getElementById('p02').value) || 0],
+            [parseFloat(document.getElementById('p10').value) || 0, parseFloat(document.getElementById('p11').value) || 0, parseFloat(document.getElementById('p12').value) || 0],
+            [parseFloat(document.getElementById('p20').value) || 0, parseFloat(document.getElementById('p21').value) || 0, parseFloat(document.getElementById('p22').value) || 0]
         ];
     }
 
@@ -184,16 +518,253 @@
         return true;
     }
 
-    function logMessage(msg) {
+    function logMessage(msg, type = "transition") {
         const logBox = document.getElementById('history-log');
         const entry = document.createElement('div');
+        entry.className = `log-entry ${type}`;
         entry.textContent = msg;
         logBox.prepend(entry); // Add to top
+        
+        logEntriesCount++;
+        document.getElementById('log-count').textContent = `${logEntriesCount} entries`;
     }
 
     function updateVisuals() {
         document.querySelectorAll('.state-node').forEach(node => node.classList.remove('active'));
         document.getElementById(`node-${states[currentState]}`).classList.add('active');
+        document.getElementById('step-counter-badge').textContent = `Step: ${stepCount}`;
+    }
+
+    /**
+     * Computes the stationary distribution of the transition matrix.
+     * Uses Cramer's Rule for a 3x3 system of linear equations: (P^T - I)*pi = 0, sum(pi) = 1.
+     * Applies a small damping factor to guarantee ergodicity (irreducible & aperiodic),
+     * ensuring it is mathematically bound to reach a unique equilibrium.
+     */
+    function getStationaryDistribution(matrix) {
+        const epsilon = 1e-6; // Ergodicity damping factor
+        const n = matrix.length;
+        
+        // 1. Build perturbed matrix P_damped = (1 - epsilon) * P + epsilon / n
+        const P = [];
+        for (let i = 0; i < n; i++) {
+            P.push([]);
+            for (let j = 0; j < n; j++) {
+                P[i].push((1 - epsilon) * matrix[i][j] + epsilon / n);
+            }
+        }
+
+        // 2. Set up (P^T - I) * pi = 0 with normalization sum(pi) = 1.
+        // We replace the last row of the system with the normalization constraint.
+        // System: M * pi = b, where b = [0, 0, 1]^T
+        // M = [
+        //   [ P00 - 1,   P10,       P20     ],
+        //   [ P01,       P11 - 1,   P21     ],
+        //   [ 1,         1,         1       ]
+        // ]
+        const m00 = P[0][0] - 1, m01 = P[1][0], m02 = P[2][0];
+        const m10 = P[0][1], m11 = P[1][1] - 1, m12 = P[2][1];
+        const m20 = 1, m21 = 1, m22 = 1;
+
+        // Calculate Determinant of M
+        const detM = m00 * (m11 * m22 - m12 * m21) - 
+                     m01 * (m10 * m22 - m12 * m20) + 
+                     m02 * (m10 * m21 - m11 * m20);
+
+        if (Math.abs(detM) < 1e-9) {
+            // Fallback in case of singular matrix
+            return [1/3, 1/3, 1/3];
+        }
+
+        // Cramer's Rule determinants: replace column i of M with b = [0, 0, 1]^T
+        // detM0 (column 0 replaced):
+        // [0, m01, m02]
+        // [0, m11, m12]
+        // [1,   1,   1]
+        const detM0 = m01 * m12 - m02 * m11;
+
+        // detM1 (column 1 replaced):
+        // [m00, 0, m02]
+        // [m10, 0, m12]
+        // [  1, 1,   1]
+        const detM1 = m02 * m10 - m00 * m12;
+
+        // detM2 (column 2 replaced):
+        // [m00, m01, 0]
+        // [m10, m11, 0]
+        // [  1,   1, 1]
+        const detM2 = m00 * m11 - m01 * m10;
+
+        const pi0 = detM0 / detM;
+        const pi1 = detM1 / detM;
+        const pi2 = detM2 / detM;
+
+        // Final normalization check
+        const sum = pi0 + pi1 + pi2;
+        return [pi0 / sum, pi1 / sum, pi2 / sum];
+    }
+
+    // Hex opacity adjuster for drawing translucent bar gradients
+    function adjustColorOpacity(hex, opacity) {
+        const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+        const fullHex = hex.replace(shorthandRegex, (m, r, g, b) => r + r + g + g + b + b);
+        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex);
+        if (!result) return hex;
+        const r = parseInt(result[1], 16);
+        const g = parseInt(result[2], 16);
+        const b = parseInt(result[3], 16);
+        return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+    }
+
+    // Path helper for fully-rounded rects
+    function drawRoundedRect(ctx, x, y, width, height, radius) {
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+    }
+
+    // Path helper for bars (rounded only on top)
+    function drawBarRect(ctx, x, y, width, height, radius) {
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height);
+        ctx.lineTo(x, y + height);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+    }
+
+    // HTML5 Canvas Drawing function for static and dynamic bar charts
+    function drawBarChart(canvasId, data, colors) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width;
+        const height = canvas.height;
+
+        // Clear canvas
+        ctx.clearRect(0, 0, width, height);
+
+        // Padding setup
+        const paddingLeft = 50;
+        const paddingRight = 20;
+        const paddingTop = 30;
+        const paddingBottom = 40;
+        const chartWidth = width - paddingLeft - paddingRight;
+        const chartHeight = height - paddingTop - paddingBottom;
+
+        // Draw grid lines and Y-axis labels
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#939ab7';
+        ctx.font = '500 11px Outfit, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        const yTicks = [0, 0.25, 0.5, 0.75, 1.0];
+        yTicks.forEach(tick => {
+            const y = paddingTop + chartHeight * (1 - tick);
+            ctx.beginPath();
+            ctx.moveTo(paddingLeft, y);
+            ctx.lineTo(width - paddingRight, y);
+            ctx.stroke();
+
+            ctx.fillText((tick * 100) + '%', paddingLeft - 10, y);
+        });
+
+        // Draw individual bars
+        const numBars = data.length;
+        const barGap = 40;
+        const totalGapWidth = barGap * (numBars - 1);
+        const barWidth = (chartWidth - totalGapWidth) / numBars;
+
+        for (let i = 0; i < numBars; i++) {
+            const val = data[i];
+            const barHeight = chartHeight * val;
+            const x = paddingLeft + i * (barWidth + barGap);
+            const y = paddingTop + chartHeight - barHeight;
+
+            // Draw bar track background (muted rounded rect)
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+            ctx.beginPath();
+            drawRoundedRect(ctx, x, paddingTop, barWidth, chartHeight, 8);
+            ctx.fill();
+
+            // Draw active value bar (if height > 0)
+            if (barHeight > 0) {
+                const gradient = ctx.createLinearGradient(x, y, x, y + barHeight);
+                gradient.addColorStop(0, colors[i]);
+                gradient.addColorStop(1, adjustColorOpacity(colors[i], 0.2));
+                ctx.fillStyle = gradient;
+                
+                ctx.beginPath();
+                drawBarRect(ctx, x, y, barWidth, barHeight, 8);
+                ctx.fill();
+                
+                // Add glowing highlight on top edge
+                ctx.strokeStyle = colors[i];
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + barWidth, y);
+                ctx.stroke();
+            }
+
+            // Draw value label above the bar
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '600 12px Fira Code, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText((val * 100).toFixed(1) + '%', x + barWidth / 2, y - 6);
+
+            // Draw X-axis labels (State name)
+            ctx.fillStyle = '#cdd6f4';
+            ctx.font = '700 11px Outfit, sans-serif';
+            ctx.textBaseline = 'top';
+            ctx.fillText(states[i].toUpperCase(), x + barWidth / 2, paddingTop + chartHeight + 10);
+        }
+    }
+
+    function updateCharts() {
+        const matrix = getMatrix();
+        if (!validateMatrix(matrix)) return;
+
+        // Fetch stationary vector
+        const pi = getStationaryDistribution(matrix);
+
+        // Fetch empirical vector
+        const totalVisits = stepCount + 1;
+        const empirical = visitCounts.map(count => count / totalVisits);
+
+        // Sync step labels in chart titles
+        document.getElementById('chart-step-count').textContent = stepCount;
+
+        // Render Canvas charts
+        drawBarChart('theoretical-chart', pi, stateColors);
+        drawBarChart('empirical-chart', empirical, stateColors);
+    }
+
+    function updateStationaryDistribution() {
+        // Redraw both canvas charts in sync
+        updateCharts();
+    }
+
+    function onMatrixChange() {
+        const matrix = getMatrix();
+        const errorMsg = document.getElementById('error-msg');
+        
+        if (!validateMatrix(matrix)) {
+            errorMsg.style.display = 'block';
+            return;
+        }
+        errorMsg.style.display = 'none';
+        updateStationaryDistribution();
     }
 
     function stepForward() {
@@ -225,14 +796,45 @@
         }
 
         stepCount++;
+        visitCounts[nextState]++;
+        
         const oldStateName = states[currentState].toUpperCase();
         const newStateName = states[nextState].toUpperCase();
         
-        logMessage(`> Step ${stepCount}: Rolled ${rand.toFixed(2)}. Transitioned from ${oldStateName} to ${newStateName}.`);
+        logMessage(`> Step ${stepCount}: Rolled ${rand.toFixed(2)}. Transitioned from ${oldStateName} to ${newStateName}.`, "transition");
         
         currentState = nextState;
         updateVisuals();
+        updateStationaryDistribution();
     }
+
+    function setCurrentState(stateIndex) {
+        if (currentState === stateIndex) return; // No change
+        currentState = stateIndex;
+        logMessage(`> Manually set current state to ${states[currentState].toUpperCase()}`, "reset");
+        updateVisuals();
+        updateStationaryDistribution();
+    }
+
+    function resetSimulation() {
+        currentState = 0;
+        stepCount = 0;
+        visitCounts = [1, 0, 0];
+        
+        const logBox = document.getElementById('history-log');
+        logBox.innerHTML = '';
+        logEntriesCount = 0;
+        logMessage("> Simulation Reset. Initial State: Coding", "reset");
+        
+        updateVisuals();
+        updateStationaryDistribution();
+    }
+
+    // Initialize values on first load
+    window.addEventListener('DOMContentLoaded', () => {
+        updateVisuals();
+        updateStationaryDistribution();
+    });
 </script>
 
 </body>
